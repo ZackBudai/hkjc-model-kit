@@ -126,7 +126,8 @@ Your file runs in an isolated sandbox:
   you can't install packages.
 - **No network, no files.** You only get the DataFrames passed to `fit` and `predict`. You can't
   read or write anything else.
-- **Limits:** about 1.5 GB of memory and 20 minutes per run. A run is killed if it goes over.
+- **Limits:** about 800 MB of memory and 20 minutes per run. A run is killed if it goes over, so
+  avoid copying the full training table many times or building huge matrices.
 - **Pure computation only.** No subprocesses, threads beyond what numpy/scikit-learn use
   internally, or `print`-based debugging (output isn't shown).
 
