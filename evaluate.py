@@ -62,8 +62,9 @@ def check_contract(Model, data: pd.DataFrame) -> list[str]:
     return problems
 
 
-def walk_forward(Model, data: pd.DataFrame, months: int) -> tuple[float, float, float]:
-    """Mean winner log-loss over the last `months` months, top-pick win rate, seconds taken."""
+def walk_forward(Model, data: pd.DataFrame, months: int, keep: list | None = None) -> tuple[float, float, float]:
+    """Mean winner log-loss over the last `months` months, top-pick win rate, seconds taken. `keep` collects the
+    out-of-sample chances (race_key, horse_no, p_win) for --compare."""
     period = pd.to_datetime(data["date"]).dt.to_period("M")
     test_months = sorted(period.unique())[-months:]
     losses, tops, t0 = [], [], time.time()
@@ -74,6 +75,8 @@ def walk_forward(Model, data: pd.DataFrame, months: int) -> tuple[float, float, 
         m.fit(train.copy())
         s = pd.Series(np.asarray(m.predict(test.drop(columns=["won", "place"]).copy()), float), index=test.index)
         p = chances(s, test["race_key"])
+        if keep is not None:
+            keep.append(pd.DataFrame({"race_key": test["race_key"], "horse_no": test["horse_no"], "p_win": p}))
         winners = test["won"] == 1
         losses.append(-np.log(p[winners].clip(1e-9)))
         top = s.groupby(test["race_key"]).idxmax()
@@ -86,6 +89,9 @@ def main():
     ap.add_argument("model", nargs="?", help="your model file (omit to score only the examples)")
     ap.add_argument("--months", type=int, default=6, help="test months (default 6)")
     ap.add_argument("--data", default=str(HERE / "data" / "sample.csv.gz"))
+    ap.add_argument("--compare", action="store_true",
+                    help="also score your model against Model C on the same races via the model test API "
+                         "(needs HKJC_API_KEY; see hkjc_bench)")
     args = ap.parse_args()
 
     data = pd.read_csv(args.data, low_memory=False)
@@ -95,14 +101,14 @@ def main():
     if args.model and Path(args.model).resolve() not in {p.resolve() for p in EXAMPLES.values()}:
         models = {f"{Path(args.model).name} (yours)": Path(args.model), **models}
 
-    rows = []
+    rows, yours = [], []
     for name, path in models.items():
         Model = load(path)
         problems = check_contract(Model, data)
         if problems:
             print(f"{name}: FAILS the contract:\n  - " + "\n  - ".join(problems))
             continue
-        loss, top, secs = walk_forward(Model, data, args.months)
+        loss, top, secs = walk_forward(Model, data, args.months, keep=yours if name.endswith("(yours)") else None)
         rows.append((name, loss, top, secs))
         print(f"{name:40s} log-loss {loss:.4f}   top pick won {top:5.1%}   {secs:5.1f}s")
 
@@ -114,6 +120,18 @@ def main():
               f"(differences of 0.005+ are meaningful). Lower is better.")
         if diff < 0:
             print("Next: upload it on the dashboard (Models tab -> Upload a model), or send the file to an admin.")
+
+    if args.compare:
+        if not yours:
+            print("\n--compare needs your model file (and it must pass the contract).")
+            return
+        from hkjc_bench import APIError, Client
+        try:
+            report = Client().score(pd.concat(yours), basis="form")
+            print("\nAgainst the platform's models on the same races (form-only chances, via the model test API):")
+            print(report.summary())
+        except APIError as e:
+            print(f"\n--compare failed: {e}")
 
 
 if __name__ == "__main__":
