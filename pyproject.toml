@@ -6,8 +6,13 @@ build-backend = "setuptools.build_meta"
 name = "hkjc-bench"
 version = "0.1.0"
 description = "Compare your HKJC model with the predictor's best model on the same races, via its model test API"
+readme = "PYPI.md"
 requires-python = ">=3.10"
+classifiers = ["Programming Language :: Python :: 3", "Operating System :: OS Independent"]
 dependencies = ["pandas>=2.0"]
+
+[project.urls]
+Homepage = "https://hashedcookies.com"
 
 [tool.setuptools]
 packages = ["hkjc_bench"]
