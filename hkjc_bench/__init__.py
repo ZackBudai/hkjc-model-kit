@@ -47,7 +47,7 @@ class Report(dict):
             return f"{ll[k]:.4f}" + (f"   skill {sk[k]:6.1f}" if sk.get(k) is not None else "")
 
         return (f"{self['races']:,} races ({self['basis']} chances). Log-loss on the winner (lower is better) and "
-                f"skill (0 = equal chances for every runner, 100 = the final odds):\n"
+                f"skill (0 = equal chances for every runner, 100 = always certain of the winner):\n"
                 f"  yours          {line('yours')}\n  Model C        {line('model_c')}\n"
                 f"  current model  {line('current')}\n  market         {line('market')}  (final odds)\n"
                 f"Yours vs Model C: {self['vs_model_c']:+.4f} -> {verdict} "
