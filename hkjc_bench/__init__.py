@@ -20,7 +20,7 @@ import urllib.request
 
 import pandas as pd
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 DEFAULT_URL = "https://hashedcookies.com/api/v1"
 
 
@@ -41,9 +41,15 @@ class Report(dict):
         better = self["chance_better_than_model_c"]
         verdict = ("better than Model C" if self["vs_model_c"] < 0 and better >= 0.9 else
                    "possibly better than Model C (not proven)" if self["vs_model_c"] < 0 else "not better than Model C")
-        return (f"{self['races']:,} races ({self['basis']} chances), log-loss on the winner, lower is better:\n"
-                f"  yours          {ll['yours']:.4f}\n  Model C        {ll['model_c']:.4f}\n"
-                f"  current model  {ll['current']:.4f}\n  market         {ll['market']:.4f}  (final odds)\n"
+        sk = self.get("skill") or {}
+
+        def line(k):
+            return f"{ll[k]:.4f}" + (f"   skill {sk[k]:6.1f}" if sk.get(k) is not None else "")
+
+        return (f"{self['races']:,} races ({self['basis']} chances). Log-loss on the winner (lower is better) and "
+                f"skill (0 = equal chances for every runner, 100 = the final odds):\n"
+                f"  yours          {line('yours')}\n  Model C        {line('model_c')}\n"
+                f"  current model  {line('current')}\n  market         {line('market')}  (final odds)\n"
                 f"Yours vs Model C: {self['vs_model_c']:+.4f} -> {verdict} "
                 f"({better:.0%} chance it's really better; treat under 90% as not proven).")
 

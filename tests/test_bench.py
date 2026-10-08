@@ -30,7 +30,8 @@ class _Stub(BaseHTTPRequestHandler):
         self._send(200, {"races": 1, "basis": "form", "skipped": {}, "vs_model_c": -0.01,
                          "chance_better_than_model_c": 0.95,
                          "logloss": {"yours": 2.0, "model_c": 2.01, "current": 2.02, "market": 1.99},
-                         "by_season": [{"season": 2025, "yours": 2.0, "races": 1}]})
+                         "by_season": [{"season": 2025, "yours": 2.0, "races": 1}],
+                         "skill": {"yours": 40.0, "model_c": 38.5, "current": 35.0, "market": 100.0}})
 
 
 @pytest.fixture()
